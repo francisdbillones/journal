@@ -11,6 +11,13 @@ github_username: francisdbillones
 plugins:
   - jekyll-feed
 
+# Cloudflare serves pages without the .html extension
+permalink: /:year/:month/:day/:title
+
+exclude:
+  - wrangler.jsonc
+  - drafts
+
 sass:
   style: compressed
 

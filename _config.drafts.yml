@@ -1,0 +1,3 @@
+# Local draft preview only: jekyll serve --config _config.yml,_config.drafts.yml
+exclude:
+  - wrangler.jsonc

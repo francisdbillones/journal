@@ -6,3 +6,4 @@ _site
 vendor
 node_modules
 .lighthouse-report.json
+.wrangler

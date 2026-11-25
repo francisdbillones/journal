@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "journal",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  // The hostname's DNS record is already proxied through Cloudflare, so a route
+  // serves the site there without changing DNS.
+  "routes": [
+    { "pattern": "journal.francisdb.net/*", "zone_name": "francisdb.net" }
+  ],
+  // Static files only, no Worker script.
+  "assets": {
+    "directory": "./_site",
+    "not_found_handling": "404-page"
+  }
+}

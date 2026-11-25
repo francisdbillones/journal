@@ -20,7 +20,7 @@ Posts cover topics like technology, math, finance, society, and philosophy.
 | Math rendering | MathJax 3.2.2 |
 | Feed | Atom (`atom.xml`) |
 | Analytics | Google Analytics (GA4) |
-| Hosting | GitHub Pages |
+| Hosting | Cloudflare Workers Static Assets (no Worker script) |
 | CI/CD | GitHub Actions (`.github/workflows/jekyll.yml`) |
 
 ## Directory Structure
@@ -28,12 +28,13 @@ Posts cover topics like technology, math, finance, society, and philosophy.
 ```
 journal/
 ├── _config.yml               # Jekyll site configuration
+├── _config.drafts.yml        # Local override that includes drafts/ (never used in CI)
 ├── Gemfile                   # Ruby gem dependencies
 ├── index.html                # Home page (post listing)
 ├── about.md                  # About page (layout: page)
 ├── 404.md                    # Custom 404 page
 ├── atom.xml                  # Atom RSS feed
-├── CNAME                     # Custom domain for GitHub Pages
+├── wrangler.jsonc            # Cloudflare static hosting config
 │
 ├── _posts/                   # Blog posts (Markdown)
 │   └── YYYY-MM-DD-slug.md
@@ -69,7 +70,7 @@ journal/
 ├── _site/                    # Jekyll build output (do not edit)
 └── .github/
     └── workflows/
-        └── jekyll.yml        # CI: build & deploy to GitHub Pages on push to main
+        └── jekyll.yml        # CI: build & deploy to Cloudflare on push to main
 ```
 
 ## Writing Posts
@@ -95,7 +96,7 @@ tags:
 - **Tags** are free-form strings. The `tag_generator.rb` plugin automatically creates a page at `/tags/<slugified-tag>/` for every unique tag used across posts.
 - MathJax is loaded only when a post sets `math: true` in its front matter. On those pages, use `$...$` or `$$...$$` for LaTeX math.
 - HTML `<details>` elements are used in some posts for collapsible sections.
-- Drafts live in `drafts/`, not Jekyll's special `_drafts/` directory, so they are not included in normal builds.
+- Drafts live in `drafts/`, not Jekyll's special `_drafts/` directory. They are kept off the site by `exclude` in `_config.yml`; do not remove that entry.
 
 ## Layouts Hierarchy
 
@@ -138,7 +139,7 @@ The site will be available at `http://localhost:4000`.
 To include files from `drafts/` during local preview, run:
 
 ```bash
-bundle exec jekyll serve --unpublished
+bundle exec jekyll serve --config _config.yml,_config.drafts.yml
 ```
 
 ### Building for production
@@ -156,10 +157,13 @@ Pushing to the `main` branch triggers the GitHub Actions workflow (`.github/work
 1. Checks out the repo
 2. Sets up Ruby 3.3 with bundler cache
 3. Runs `bundle exec jekyll build` with `JEKYLL_ENV=production`
-4. Uploads the `_site/` directory as a Pages artifact
-5. Deploys to GitHub Pages
+4. Runs `wrangler deploy`, which uploads `_site/` to Cloudflare
 
-The live site is served from the custom domain `journal.francisdb.net` (configured via `CNAME`).
+The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+The live site is served from `journal.francisdb.net`, a Cloudflare-proxied hostname attached to the deployment by the `routes` entry in `wrangler.jsonc`. The DNS record must stay proxied for the route to apply.
+
+Cloudflare serves `post.html` at `/post` and redirects `/post.html` there, so `permalink` in `_config.yml` generates extensionless URLs; older `.html` links keep working through the redirect. To test locally, build the site and run `npx wrangler dev`.
 
 ## Key Configuration (`_config.yml`)
 
@@ -167,6 +171,7 @@ The live site is served from the custom domain `journal.francisdb.net` (configur
 |---|---|
 | `title` | `journal.francisdb.net` |
 | `url` | `https://journal.francisdb.net` |
+| `permalink` | `/:year/:month/:day/:title` (extensionless) |
 | `google_analytics_id` | `G-W21423KMLR` |
 | `compress_html` | Enabled (strips comments, whitespace, optional tags) |
 | `sass.style` | `compressed` |
